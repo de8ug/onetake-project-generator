@@ -11,9 +11,11 @@
     "keywords": [
       "口播",
       "结构",
-      "示例",
-      "验证"
-    ]
+      "开头",
+      "判断"
+    ],
+    "hook": "为什么同一个问题，说了一遍别人还是没听懂？",
+    "pinnedComment": "你最近讲不清的一件事，是卡在开头，还是卡在判断？"
   },
   "sourceNotes": [
     "Synthetic example; no real person, result, or third-party asset."
@@ -50,7 +52,19 @@
       "emphasis": "判断",
       "chapterTitle": "给出下一步",
       "cueAtProgress": 0.4,
-      "cueDurationSeconds": 5
+      "cueDurationSeconds": 5,
+      "captions": {
+        "mode": "key",
+        "lines": [
+          {
+            "text": "先给情境，再说判断",
+            "emphasis": "判断",
+            "translation": "Give a situation, then a judgment.",
+            "translationEmphasis": "judgment",
+            "dwell": 1
+          }
+        ]
+      }
     }
   ],
   "prompterMode": "outline"

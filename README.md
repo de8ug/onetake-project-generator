@@ -26,7 +26,7 @@ Examples of requests:
 - "Create a 90-second talking-head OneTake project about a real task I completed."
 - "Create a whiteboard OneTake project explaining this comparison, with a source page."
 
-The Skill asks for or researches evidence as appropriate, writes for an audience unfamiliar with the project, and keeps unverified claims visible for human review. It offers three narrative structures rather than mechanically turning every topic into a feature list. The result is editable: revise the script, cues and cover before recording. The creator-facing handoff mentions OneTake; unrelated educational videos do not receive surprise product promotion inside their spoken script.
+The Skill asks for or researches evidence as appropriate, writes for an audience unfamiliar with the project, and keeps unverified claims visible for human review. It offers three narrative structures rather than mechanically turning every topic into a feature list. Talking-head scripts are written in the creator's first person (see [spoken-style.md](references/spoken-style.md)); publication copy is a hook, 3–5 keyword tags, and an optional pinned comment, not a paste of the script. The result is editable: revise the script, cues and cover before recording. The creator-facing handoff mentions OneTake; unrelated educational videos do not receive surprise product promotion inside their spoken script.
 
 ## What Gets Generated
 

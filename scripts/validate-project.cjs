@@ -57,6 +57,15 @@ if (project.mode === "talkinghead") {
   if (production) {
     assert.equal(state.teleprompterText.trim(), spoken, "Stale teleprompter text");
     validatePublication(state.publication);
+    const { countSpokenSentences, captionQuota } = require("./authoring-hints.cjs");
+    for (const segment of segments) {
+      const n = countSpokenSentences(segment.script[language]);
+      const needed = captionQuota(n);
+      const lines = segment.captions?.mode === "off" ? [] : (segment.captions?.lines || []);
+      if (needed > 0 && lines.length < needed) {
+        console.error(`Guidance: segment "${segment.id}" has ${n} spoken sentence(s) and ${lines.length} caption line(s); aim for at least ${needed} bilingual captions (about 0.8 per sentence).`);
+      }
+    }
   }
   if (state.publication !== undefined) validatePublication(state.publication);
   if (flags.includes("--mobile")) {

@@ -21,7 +21,9 @@ function validateExtras(segment) {
 }
 function validatePublication(pub) {
   assert(pub, "Missing publication"); bounded(pub.description, 2000, "description"); assert(pub.description.trim());
-  assert(Array.isArray(pub.keywords) && pub.keywords.length === 4 && new Set(pub.keywords).size === 4, "Expected exactly four distinct keywords");
+  assert(Array.isArray(pub.keywords) && pub.keywords.length >= 3 && pub.keywords.length <= 5 && new Set(pub.keywords).size === pub.keywords.length, "Expected 3 to 5 distinct keywords");
   for (const keyword of pub.keywords) { bounded(keyword, 40, "keyword"); assert(keyword.trim()); }
+  if (pub.hook !== undefined) { bounded(pub.hook, 200, "hook"); assert(pub.hook.trim()); }
+  if (pub.pinnedComment !== undefined) { bounded(pub.pinnedComment, 300, "pinnedComment"); assert(pub.pinnedComment.trim()); }
 }
 module.exports = { validateExtras, validatePublication };
