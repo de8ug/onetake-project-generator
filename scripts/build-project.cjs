@@ -17,6 +17,7 @@ if (plan.type === "onetake-project") {
   process.exit(0);
 }
 const { validateExtras, validatePublication } = require("./project-fields.cjs");
+const { emitHints, readImageWidth } = require("./authoring-hints.cjs");
 validatePublication(plan.publication);
 const inputDir = path.dirname(path.resolve(input));
 const now = Date.now();
@@ -27,7 +28,6 @@ assert(!fs.existsSync(path.join(out, "project.onetake.json")), "Use a new output
 assert(["talkinghead", "whiteboard"].includes(plan.mode));
 assert(["none", "natural-example"].includes(plan.productMention));
 assert(plan.title && plan.audience && plan.corePoint && plan.coverTitle);
-assert(plan.publication.description && new Set(plan.publication.keywords).size === 4);
 assert(Array.isArray(plan.sourceNotes) && plan.sourceNotes.length);
 const templatePath = path.join(__dirname, "..", "contracts", plan.mode === "whiteboard" ? "whiteboard-v2.json" : "talkinghead-v4.json");
 const template = JSON.parse(fs.readFileSync(templatePath, "utf8"));
@@ -59,7 +59,7 @@ const loadSourceImage = (media) => {
   assert(mimeType !== "image/png" || bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")), "Invalid PNG data");
   assert(mimeType !== "image/jpeg" || bytes.subarray(0, 3).equals(Buffer.from("ffd8ff", "hex")), "Invalid JPEG data");
   assert(mimeType !== "image/webp" || (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP"), "Invalid WebP data");
-  return { ...media, absolute, mimeType, dataURL: `data:${mimeType};base64,${bytes.toString("base64")}` };
+  return { ...media, absolute, mimeType, bytes, width: readImageWidth(bytes), dataURL: `data:${mimeType};base64,${bytes.toString("base64")}` };
 };
 let project;
 if (plan.mode === "talkinghead") {
@@ -189,6 +189,7 @@ try {
   fs.writeFileSync(candidate, JSON.stringify(project));
   require("node:child_process").execFileSync(process.execPath, [path.join(__dirname, "validate-project.cjs"), candidate, "--production", ...(plan.mode === "talkinghead" ? ["--mobile"] : [])], { stdio: "pipe" });
 } finally { fs.rmSync(validationDir, { recursive: true, force: true }); }
+emitHints(plan, { images: parts.filter(part => part.sourceImage).map(part => loadSourceImage(part.sourceImage)) });
 fs.mkdirSync(out, { recursive: true });
 for (const part of parts) {
   if (!part.sourceImage) continue;
@@ -209,7 +210,19 @@ fs.writeFileSync(path.join(out, "录制稿与分镜.md"), [
   "白板工程仅供网页白板导入；口播工程可供网页与当前手机口播导入。提词器不入成片。封面和发布词仍要在录后确认；白板发布词以及口播封面文案见配套文件。",
   "", "## 内容复核", "", ...(plan.review || []).map(r => `- ${r}`), "",
 ].join("\n\n"));
-fs.writeFileSync(path.join(out, "发布词.md"), `# ${plan.title}\n\n${plan.publication.description}\n\n关键词：${plan.publication.keywords.join("、")}。\n\n封面大字：\n\n${plan.coverTitle}\n\n封面小字：${plan.coverSubtitle}\n\n发布前由本人确认；未自动发布。\n`);
+function publicationMarkdown(plan) {
+  const pub = plan.publication;
+  const tags = `关键词：${pub.keywords.join("、")}。`;
+  const cover = `封面大字：\n\n${plan.coverTitle}\n\n封面小字：${plan.coverSubtitle}\n\n发布前由本人确认；未自动发布。\n`;
+  if (!pub.hook && !pub.pinnedComment) return `# ${plan.title}\n\n${pub.description}\n\n${tags}\n\n${cover}`;
+  const sections = [`# ${plan.title}`, "", pub.hook || pub.description];
+  if (pub.hook && pub.description.trim() !== pub.hook.trim()) sections.push("", pub.description);
+  sections.push("", tags);
+  if (pub.pinnedComment) sections.push("", "置顶评论：", "", pub.pinnedComment);
+  sections.push("", cover);
+  return sections.join("\n");
+}
+fs.writeFileSync(path.join(out, "发布词.md"), publicationMarkdown(plan));
 fs.writeFileSync(path.join(out, "来源与核验.md"), `# 来源与边界\n\n${plan.sourceNotes.map(s => `- ${s}`).join("\n")}\n\n${parts.filter(p => p.sourceImage).map(p => `- 第 ${parts.indexOf(p) + 1} 段来源图：${p.sourceImage.credit}；${p.sourceImage.sourceUrl}；文件 ${p.sourceImage.file}。仅作为来源说明，发布前确认截图与配图转载授权。`).join("\n")}\n\n发布前需人工核对事实、截图与图片授权，并检查是否含第三方肖像、私人录音、未成年人资料、账户或密钥。示意图不代表实测结果。${plan.productMention === "none" ? "本条不植入产品宣传；工程使用工具不等于口播必须推荐工具。" : "若提到 OneTake，应确认口播中的功能与当前版本一致。"}\n\n当前状态：稿件与工程待本人试录；未证明观看效果，未录制、未导出、未发布。\n`);
 const escaped = JSON.stringify({ project, plan }).replace(/</g, "\\u003c");
 const htmlTitle = plan.title.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

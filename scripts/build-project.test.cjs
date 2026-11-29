@@ -110,7 +110,11 @@ test('caption boundaries and bilingual emphasis are enforced', () => {
     assert.throws(() => validateExtras({ captions: { mode: 'key', lines: [{ ...line, ...change }] } }));
   }
   for (const bad of [{ promptNotes: 'p'.repeat(301) }, { chapterTitle: 'c'.repeat(25) }, { captions: { mode: 'auto', lines: [] } }, { captions: { mode: 'full', lines: Array(31).fill(line) } }]) assert.throws(() => validateExtras(bad));
-  for (const keywords of [['a','b','c','d','a'], ['a','b','c',''], ['a','b','c',1]]) assert.throws(() => validatePublication({ description: 'test', keywords }));
+  for (const keywords of [['a','b','c','d','a'], ['a','b','c',''], ['a','b','c',1], ['a','b'], ['a','b','c','d','e','f']]) assert.throws(() => validatePublication({ description: 'test', keywords }));
+  validatePublication({ description: 'test', keywords: ['a', 'b', 'c'] });
+  validatePublication({ description: 'test', keywords: ['a', 'b', 'c', 'd', 'e'], hook: 'Will one sentence hold the viewer?', pinnedComment: 'What did you try first?' });
+  assert.throws(() => validatePublication({ description: 'test', keywords: ['a', 'b', 'c'], hook: '' }));
+  assert.throws(() => validatePublication({ description: 'test', keywords: ['a', 'b', 'c'], pinnedComment: '   ' }));
 });
 test('bilingual captions, private notes and delayed cues survive packaging and v4 copying', () => {
   const example = JSON.parse(fs.readFileSync(path.join(__dirname, '../examples/talkinghead-plan.json'), 'utf8'));
@@ -157,5 +161,27 @@ test('English authored plan uses English narration and Chinese paired captions',
     assert.equal(p.talkingHead.script.english.content, 'Start with one small question.');
     assert.equal(p.talkingHead.directorPlan.segments[0].script.en, 'Start with one small question.');
     assert(fs.readFileSync(path.join(output, '录制稿与分镜.md'), 'utf8').includes('先讲一个问题'));
+  });
+});
+
+test("publication hook, pinned comment and 3 keywords are packaged; default copy stays unchanged", () => {
+  run({ ...common, mode: "talkinghead", segments: [
+    { id: "intro", role: "开场", text: "这是一个合成开场。", seconds: 10, shot: "真人占位。" },
+  ] }, ({ result, output }) => {
+    assert.equal(result.status, 0, result.stderr);
+    const text = fs.readFileSync(path.join(output, "发布词.md"), "utf8");
+    assert.match(text, /^# 合成测试\n\n不发布的合成测试\n\n关键词：测试一、测试二、测试三、测试四。\n/);
+    assert(!text.includes("置顶评论"));
+  });
+  run({ ...common, mode: "talkinghead", publication: { description: "不发布的合成测试", keywords: ["测试一", "测试二", "测试三"], hook: "一句能不能把人留住？", pinnedComment: "你上次讲不清，是卡在开头吗？" }, segments: [
+    { id: "intro", role: "开场", text: "这是一个合成开场。", seconds: 10, shot: "真人占位。" },
+  ] }, ({ result, output }) => {
+    assert.equal(result.status, 0, result.stderr);
+    const text = fs.readFileSync(path.join(output, "发布词.md"), "utf8");
+    assert(text.includes("一句能不能把人留住？"));
+    assert(text.includes("置顶评论："));
+    assert(text.includes("你上次讲不清，是卡在开头吗？"));
+    assert(text.includes("测试一、测试二、测试三"));
+    importCheck(output, true);
   });
 });
